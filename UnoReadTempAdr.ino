@@ -15,14 +15,23 @@ const int indexSensorAussen = 1;
 int displayLightTime  = 240;    // 4min
 int displayLightCount = displayLightTime;
 
-const float SCHWELLE = 2.0;      // Schwelle Aussentemp in °C, Heizung an 
-const float SCHWELLE_MAX = 15.0; // Schwelle Innentemp in °C, Heizung aus
-const float SCHWELLE_MIN = 3.0; // Schwelle Innentemp in °C, Heizung an
-bool ausgang  = false;          // Status Relais
-bool light = true;              // Status Displaylicht
+int tempConstCounterIn = 0;         // zählt wie lange die temperatur schon konstant
+int tempConstCounterOut = 0;
+
+const float SCHWELLE = 2.0;         // Schwelle Aussentemp in °C, Heizung an 
+//const float SCHWELLE_MAX = 15.0;  // Schwelle Innentemp in °C, Heizung aus
+//const float SCHWELLE_MIN = 3.0;   // Schwelle Innentemp in °C, Heizung an
+bool ausgang  = false;              // Status Relais
+bool light = true;                  // Status Displaylicht
 
 float tempSoutOld = 0.0;
 float tempSinOld = 0.0;
+
+// Pfeil oben
+byte arrowUp[8] = {0b00100, 0b01110, 0b10101, 0b00100, 0b00100, 0b00100, 0b00100,0b00000};
+
+// Pfeil unten
+byte arrowDown[8] = {0b00000, 0b00100, 0b00100, 0b00100, 0b10101, 0b01110, 0b00100, 0b00000};
 
 // Eigenes Zeichen für den Backslash '\' (5x8 Pixel)
 byte mybackslash[] = {0b00000, 0b10000, 0b01000, 0b00100,0b00010,0b00001,0b00000,0b00000};
@@ -89,6 +98,7 @@ void zeigeAdresse()
   }
 }
 
+
 void checkAndSetOutput(const float temp)
 {
   if (temp < SCHWELLE) 
@@ -122,7 +132,9 @@ void setup()
 
   lcd.init();
   lcd.backlight();
-  lcd.createChar(0, mybackslash); // Backslash auf Slot 0 speichern
+  lcd.createChar(0, mybackslash); // Slot 0 = Backslash
+  lcd.createChar(1, arrowUp);     // Slot 1 = Pfeil nach oben
+  lcd.createChar(2, arrowDown);   // Slot 2 = Pfeil nach unten
   lcd.clear();
   lcd.setCursor(0, 0);
   lcd.print("Temperatur in ");
@@ -132,7 +144,7 @@ void setup()
   sensors.begin();
   sensors.setResolution(12);      // 12 Bit = 0,0625 °C, Wandlung ca. 750 ms
 
-  delay(500);
+  delay(500);                     // kurz mal inne halten bis alles ready
 
   adresseGefunden = sensors.getAddress(sensorAdresse, 0);
   zeigeAdresse();
@@ -197,34 +209,78 @@ void loop()
     else 
     {
       // innen sensor behandeln
-      if( abs(temp-tempSinOld)> 0.1 )   // update alten wert, wenn wert geändert
+      if( abs(temp-tempSinOld)> 0.1 )     // update alten wert, wenn wert geändert
       {
         lcd.print("Sin :");
-        if(temp>=0) lcd.print(" ");
-        lcd.print(temp, 1);   // eine Nachkommastelle
-        lcd.print(", alt:");
-        if(tempSinOld>=0) lcd.print(" ");
-        lcd.print(tempSinOld, 1);   // eine Nachkommastelle
-        tempSinOld = temp;
+        if(temp>=0) lcd.print(" ");       // minus-zeichen ausgleichen
+        lcd.print(temp, 1);               // eine Nachkommastelle
+
+        // tendenz 
+        lcd.print("  ");
+        if(temp > tempSinOld)
+          lcd.write(byte(1));             // Pfeil nach oben
+        else
+          lcd.write(byte(2));             // Pfeil nach unten
+
+        tempSinOld = temp;                // merke neuen wert
+        tempConstCounterIn = 0;           // reset konstant-zähler
       }
+      else  // zählen wie lange wert schon konstant ist
+      {
+        if(tempConstCounterIn >= displayLightTime)
+        {
+            if(tempConstCounterIn == displayLightTime)
+            {
+              lcd.setCursor(10, 1);
+              lcd.print("  ");            // tendenz-pfeil löschen
+               tempConstCounterIn++;
+            }             
+        }
+        else
+          tempConstCounterIn++;
+      }
+
       
       // aussen sensor behandeln, wenn da
       for (uint8_t j = 1; j < deviceCount; j++) 
       {
         temp = sensors.getTempCByIndex(j);
-        if(j==indexSensorAussen)              // nur für 2. sensor
+        if(j==indexSensorAussen)                // nur für 2. sensor
         {
-          checkAndSetOutput(temp);            // nur 2. sensor (out) schaltet ausgang
-          if( abs(temp-tempSoutOld)> 0.1 )    // update alten wert, wenn wert geändert
+          checkAndSetOutput(temp);              // nur 2. sensor (out) schaltet ausgang
+          if( abs(temp-tempSoutOld)> 0.1 )      // update alten wert, wenn wert geändert
           {
             lcd.setCursor(0, 2);
             lcd.print("Sout:");
-            if(temp>=0) lcd.print(" ");
-            lcd.print(temp, 1);   // eine Nachkommastelle
-            lcd.print(", alt:");
-            if(tempSoutOld>=0) lcd.print(" ");
-            lcd.print(tempSoutOld, 1);  // eine Nachkommastelle
-            tempSoutOld = temp;
+            if(temp>=0) lcd.print(" ");         // minus-zeichen ausgleichen
+            lcd.print(temp, 1);                 // eine Nachkommastelle
+            //lcd.print(", alt:");
+            //if(tempSoutOld>=0) lcd.print(" ");// minus-zeichen ausgleichen
+            //lcd.print(tempSoutOld, 1);        // alten wert mit eine Nachkommastelle anzeigen
+
+            // tendenz 
+            lcd.print("  ");
+            if(temp > tempSoutOld)
+              lcd.write(byte(1));               // Pfeil nach oben
+            else
+              lcd.write(byte(2));               // Pfeil nach unten
+
+            tempSoutOld = temp;                 // merke neuen wert
+            tempConstCounterOut = 0;            // reset konstant-zähler
+          }
+          else  // zählen wie lange wert schon konstant ist
+          {
+            if(tempConstCounterOut >= displayLightTime)
+            {
+                if(tempConstCounterOut == displayLightTime)
+                {
+                  lcd.setCursor(10, 2);
+                  lcd.print("  ");              // tendenz-pfeil löschen
+                  tempConstCounterOut++;
+                }             
+            }
+            else
+              tempConstCounterOut++;
           }
         }
       }
