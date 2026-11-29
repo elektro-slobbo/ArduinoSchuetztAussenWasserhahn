@@ -114,6 +114,15 @@ void checkAndSetOutput(const float temp)
 }
 
 
+void trimPosition(const float temp)
+{
+    if(temp>=0) 
+      lcd.print(" ");       // minus-zeichen ausgleichen
+    if((temp<10) && (temp>-10))
+      lcd.print(" ");       // einstellig ausgleichen
+}
+
+
 void setup() 
 {
   // Relais-Ausgang zuerst festlegen:
@@ -212,7 +221,7 @@ void loop()
       if( abs(temp-tempSinOld)> 0.1 )     // update alten wert, wenn wert geändert
       {
         lcd.print("Sin :");
-        if(temp>=0) lcd.print(" ");       // minus-zeichen ausgleichen
+        trimPosition(temp);
         lcd.print(temp, 1);               // eine Nachkommastelle
 
         // tendenz 
@@ -252,7 +261,7 @@ void loop()
           {
             lcd.setCursor(0, 2);
             lcd.print("Sout:");
-            if(temp>=0) lcd.print(" ");         // minus-zeichen ausgleichen
+            trimPosition(temp);
             lcd.print(temp, 1);                 // eine Nachkommastelle
             //lcd.print(", alt:");
             //if(tempSoutOld>=0) lcd.print(" ");// minus-zeichen ausgleichen
