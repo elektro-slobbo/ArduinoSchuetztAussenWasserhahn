@@ -19,9 +19,7 @@ int tempConstCounterIn = 0;         // zählt wie lange die temperatur schon kon
 int tempConstCounterOut = 0;
 
 const float SCHWELLE = 2.0;         // Schwelle Aussentemp in °C, Heizung an 
-//const float SCHWELLE_MAX = 15.0;  // Schwelle Innentemp in °C, Heizung aus
-//const float SCHWELLE_MIN = 3.0;   // Schwelle Innentemp in °C, Heizung an
-bool ausgang  = false;              // Status Relais
+const float HYSTH = 0.5;            // Hysterese zwischen an und aus
 bool light = true;                  // Status Displaylicht
 
 float tempSoutOld = 0.0;
@@ -98,18 +96,21 @@ void zeigeAdresse()
   }
 }
 
-
+ 
 void checkAndSetOutput(const float temp)
 {
-  if (temp < SCHWELLE) 
+  if (temp < (SCHWELLE)) 
   {
     digitalWrite(PIN_AUSGANG, HIGH);
-    ausgang = true;
-  } 
-  else
+    lcd.setCursor(17, 3);
+    lcd.print("AN ");
+  }
+
+  if (temp > (SCHWELLE+HYSTH)) 
   {
     digitalWrite(PIN_AUSGANG, LOW);
-    ausgang = false;
+    lcd.setCursor(17, 3);
+    lcd.print("AUS");
   }
 }
 
@@ -126,7 +127,7 @@ void trimPosition(const float temp)
 void setup() 
 {
   // Relais-Ausgang zuerst festlegen:
-  pinMode(PIN_AUSGANG, OUTPUT);
+  pinMode(PIN_AUSGANG, OUTPUT); 
   digitalWrite(PIN_AUSGANG, LOW);
 
   // Taster Pin (Displaylicht einschalten)
@@ -231,6 +232,7 @@ void loop()
         else
           lcd.write(byte(2));             // Pfeil nach unten
 
+        lcd.print("  ");
         tempSinOld = temp;                // merke neuen wert
         tempConstCounterIn = 0;           // reset konstant-zähler
       }
@@ -274,6 +276,7 @@ void loop()
             else
               lcd.write(byte(2));               // Pfeil nach unten
 
+            lcd.print("  ");
             tempSoutOld = temp;                 // merke neuen wert
             tempConstCounterOut = 0;            // reset konstant-zähler
           }
@@ -292,17 +295,6 @@ void loop()
               tempConstCounterOut++;
           }
         }
-      }
-
-      //  Status es Ausgangs im Display updaten
-      lcd.setCursor(17, 3);
-      if(ausgang)
-      {
-        lcd.print("AN ");
-      }
-      else
-      {
-         lcd.print("AUS");
       }
     }
   }
