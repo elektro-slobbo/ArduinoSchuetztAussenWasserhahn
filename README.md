@@ -3,7 +3,9 @@
 
 ## Überblick
 
-Ein Arduino Uno misst mit zwei DS18B20 die Innen- und die Außentemperatur, zeigt beide Werte auf einem 20x4-I2C-Display an und schaltet über ein Relais eine Heizung, sobald die Außentemperatur unter die eingestellte Schwelle fällt.
+Ein Arduino Uno misst mit zwei DS18B20 die Innen- und die Außentemperatur, zeigt beide Werte auf einem 20x4-I2C-Display an und schaltet über ein Relais eine [Heizung](https://github.com/elektro-slobbo/ArduinoSchuetztAussenWasserhahn/blob/master/README.md#heizung) ein, 
+sobald die Außentemperatur unter die eingestellte Schwelle fällt. 
+Die Innentemperatur bezeichnet die Temperatur am Wasserhahn. Dieser wird mit einer Heizung warm gehalten und ist zusätzlich mit Stoff (Handtuch, etc.) umwickelt. 
 
 ## Funktionen
 
@@ -93,7 +95,7 @@ Werte werden nur neu geschrieben, wenn sie sich um mehr als 0,1 °C geändert ha
 
 Als Heizung kann natürlich alles möglich dienen. 
 In meinem Fall habe ich ca. 5m Netzwerkkabel genommen und alles um den Aussen-Wasserhahn gewickelt.
-Die einzlnen Adern des Netzwerkkabels habe ich vorher in Reihe geschaltet. Das ergibt zusammen ca. 6 Ohm. 
+Die einzelnen Adern des Netzwerkkabels habe ich vorher in Reihe geschaltet. Das ergibt zusammen ca. 6 Ohm. 
 Ich habe daher noch ein 18 Ohm Widerstand dazu in Reihe geschaltet (Leistung beachten!).
 Das Relais schaltet die Vin-Spannung des Arduino-Uno, das sind bei mir 9V. 
 Es fließen also ca. 0,4A, das reicht aus um die Temperatur am Wasserhahn im Winter auf über 2°C zu halten.
